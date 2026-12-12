@@ -19,6 +19,16 @@ on:
         description: "Newline-separated build-arg pairs (KEY=VALUE)"
         type: string
         default: ""
+      goprivate:
+        description: >
+          Comma-separated GOPRIVATE glob pattern(s) (e.g.
+          'github.com/ffreis-org/*'), passed through as a plain
+          --build-arg GOPRIVATE=<value> -- it is not sensitive on its own.
+          Empty (default) passes nothing. Pair with secrets.GIT_AUTH_TOKEN
+          for the Containerfile to actually authenticate against it.
+        required: false
+        type: string
+        default: ""
       skip-if-missing:
         description: "Skip the build if the containerfile does not exist"
         type: boolean
@@ -47,6 +57,17 @@ on:
     secrets:
       REGISTRY_TOKEN:
         description: "Token for pushing to the registry (GITHUB_TOKEN works for GHCR)"
+        required: false
+      GIT_AUTH_TOKEN:
+        description: >
+          Token for private cross-repo Go (or other VCS) module access during
+          the build (used with goprivate). NEVER passed as a --build-arg --
+          that would persist it in the image's layer history. Instead it is
+          handed to the build via a BuildKit/buildah secret mount
+          (--secret id=github_token,env=GIT_AUTH_TOKEN), which the
+          Containerfile must opt into with a matching
+          `RUN --mount=type=secret,id=github_token` instruction. Empty
+          (default) passes no secret at all.
         required: false
     outputs:
       image_ref:
@@ -136,8 +157,18 @@ jobs:
           CONTAINERFILE: ${{ inputs.containerfile }}
           CONTEXT: ${{ inputs.context }}
           BUILD_ARGS: ${{ inputs.build-args }}
+          GOPRIVATE_INPUT: ${{ inputs.goprivate }}
+          GIT_AUTH_TOKEN: ${{ secrets.GIT_AUTH_TOKEN }}
           GIT_SHA: ${{ github.sha }}
           TOOL: ${{ steps.runtime.outputs.tool }}
+          # Classic `docker build` delegates to the BuildKit backend under
+          # this flag (Docker 18.09+) and gains --secret / Containerfile
+          # `RUN --mount=type=secret` support without switching to the
+          # `buildx` subcommand -- same CLI surface, same local-image-store
+          # behaviour the Smoke-test/Push steps below already depend on. A
+          # no-op for podman, which has native --secret/--mount support via
+          # buildah regardless of this variable.
+          DOCKER_BUILDKIT: "1"
         run: |
           set -euo pipefail
           image_lc="${IMAGE,,}"
@@ -148,10 +179,27 @@ jobs:
               extra_args+=(--build-arg "$arg")
             done <<< "$BUILD_ARGS"
           fi
+          if [ -n "$GOPRIVATE_INPUT" ]; then
+            # Not sensitive -- a GOPRIVATE glob is a module path pattern, not
+            # a credential -- so a plain --build-arg is fine here. The actual
+            # credential goes through the secret mount below, never this.
+            extra_args+=(--build-arg "GOPRIVATE=${GOPRIVATE_INPUT}")
+          fi
+          secret_args=()
+          if [ -n "$GIT_AUTH_TOKEN" ]; then
+            # id must match the Containerfile's own
+            # `RUN --mount=type=secret,id=github_token`. `env=GIT_AUTH_TOKEN`
+            # tells docker/podman which already-set env var in THIS shell
+            # holds the value -- the token itself never appears on the
+            # command line or in this step's logs (GitHub Actions masks it
+            # regardless, since it's sourced from `secrets.*`).
+            secret_args+=(--secret "id=github_token,env=GIT_AUTH_TOKEN")
+          fi
           "$TOOL" build \
             -f "$CONTAINERFILE" \
             -t "$image_lc:$GIT_SHA" \
             "${extra_args[@]+"${extra_args[@]}"}" \
+            "${secret_args[@]+"${secret_args[@]}"}" \
             "$CONTEXT"
 
       - name: Smoke-test image

@@ -55,6 +55,27 @@ jobs:
       containerfile: examples/hello/Containerfile
       push: false
 
+  # Exercises the new goprivate/GIT_AUTH_TOKEN secret-mount path end to end
+  # on a real GitHub Actions runner, ahead of any real caller depending on
+  # it. Uses the ambient GITHUB_TOKEN purely as a non-empty test value --
+  # this does not resolve a real private module, it only proves the mount
+  # actually delivers a secret file and a build-arg to the build (see
+  # examples/hello-secret/Containerfile's RUN step, which fails the build
+  # if either is missing or empty).
+  build-with-private-module-secret:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/container-build.yml
+    with:
+      image: hello-secret-example-container
+      context: examples/hello-secret
+      containerfile: examples/hello-secret/Containerfile
+      goprivate: "github.com/ffreis-org/*"
+      push: false
+    secrets:
+      GIT_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build-push:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
