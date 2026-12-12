@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1
+# alpine 3.22.4
+#
+# Exercises container-build.yml's goprivate/GIT_AUTH_TOKEN wiring end to end:
+# GOPRIVATE arrives as a plain (non-secret) --build-arg, and the token
+# arrives only via the --secret id=github_token,env=GIT_AUTH_TOKEN mount --
+# never as a build-arg, never in layer history. This does not resolve a
+# real private module; it only proves the plumbing delivers a non-empty
+# secret file and the build-arg to the build, which is what
+# container-build.yml's "Build image" step is responsible for.
+FROM alpine@sha256:310c62b5e7ca5b08167e4384c68db0fd2905dd9c7493756d356e893909057601
+ARG GOPRIVATE
+ENV GOPRIVATE=${GOPRIVATE}
+RUN --mount=type=secret,id=github_token \
+    test -s /run/secrets/github_token && \
+    test -n "${GOPRIVATE}" && \
+    echo "secret mount OK, GOPRIVATE=${GOPRIVATE}"
+ENTRYPOINT ["echo", "hello-secret"]
