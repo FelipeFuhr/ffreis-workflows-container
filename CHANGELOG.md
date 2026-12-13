@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0](https://github.com/FelipeFuhr/ffreis-workflows-container/compare/v1.0.0...v1.1.0) (2026-12-13)
+
+
+### Features
+
+* **ci:** add BuildKit secret-mount support for private Go modules ([#75](https://github.com/FelipeFuhr/ffreis-workflows-container/issues/75)) ([f242b16](https://github.com/FelipeFuhr/ffreis-workflows-container/commit/f242b1658da7d139e40d8e6c3fd6c9c94834f013))
+
+
+### Bug Fixes
+
+* **ci:** remove redundant standalone scorecards.yml ([#69](https://github.com/FelipeFuhr/ffreis-workflows-container/issues/69)) ([6cbab16](https://github.com/FelipeFuhr/ffreis-workflows-container/commit/6cbab163e7953507f10c46e28f0f855fd6269254))
+* **container-build:** add top-level permissions + actions: read ([#71](https://github.com/FelipeFuhr/ffreis-workflows-container/issues/71)) ([de0dcba](https://github.com/FelipeFuhr/ffreis-workflows-container/commit/de0dcbae82bebf5a507be774c395216dc761285d))
+* **container-build:** declare actions: read at workflow level, not only on the job ([#76](https://github.com/FelipeFuhr/ffreis-workflows-container/issues/76)) ([acd1d62](https://github.com/FelipeFuhr/ffreis-workflows-container/commit/acd1d622a8b6e1bdb5ed2daa7704e6d11e32b89a))
+* **container-build:** drop the callee-side concurrency group ([#77](https://github.com/FelipeFuhr/ffreis-workflows-container/issues/77)) ([26c56b8](https://github.com/FelipeFuhr/ffreis-workflows-container/commit/26c56b89acf37eb6531ac3ec472cb8a4b751a922))
+* **make:** move pin comments off the assignment line ([#74](https://github.com/FelipeFuhr/ffreis-workflows-container/issues/74)) ([94314c1](https://github.com/FelipeFuhr/ffreis-workflows-container/commit/94314c1aee59e0f5455c2025dd097f5194f3d0cc))
+* **sign:** log in to the registry, and run the fixture as nobody ([#79](https://github.com/FelipeFuhr/ffreis-workflows-container/issues/79)) ([8fdbca5](https://github.com/FelipeFuhr/ffreis-workflows-container/commit/8fdbca56864869c03c4bcfa2b2aeea2b739d1db7))
+
 ## 1.0.0 (2026-08-01)
 
 
