@@ -20,9 +20,28 @@ on:
         required: false
         type: string
         default: '["ubuntu-latest"]'
+    secrets:
+      REGISTRY_TOKEN:
+        description: >
+          Token for pushing the signature to the registry. cosign stores a
+          signature as an OCI artifact BESIDE the image, so signing is a push
+          and needs push credentials -- `packages: write` scopes the token but
+          does not authenticate the client. Defaults to GITHUB_TOKEN, which is
+          enough for GHCR in the same account.
+        required: false
 
 # id-token: write is required for cosign keyless OIDC signing.
 # The calling workflow must grant this permission on the calling job.
+#
+# This workflow-level block must list every scope the job below names: a job
+# may narrow it but never widen it, and a scope named only on the job is a
+# compile-time rejection with zero jobs and no annotation. container-build.yml
+# had exactly that bug (#76) and it cost four months of red container builds
+# across the fleet.
+permissions:
+  contents: read
+  id-token: write
+  packages: write
 
 jobs:
   sign:
@@ -45,6 +64,33 @@ jobs:
 
       - name: Install cosign
         uses: sigstore/cosign-installer@cad07c2e89fa2edd6e2d7bab4c1aa38e53f76003 # v4.1.1
+
+      # cosign pushes the signature to the registry as an OCI artifact beside
+      # the image, so it needs push credentials of its own. Without this the
+      # sign step reaches the registry unauthenticated and fails with
+      # `UNAUTHORIZED: unauthenticated: User cannot be authenticated with the
+      # token provided` on the blob upload -- which reads like a keyless/OIDC
+      # problem but is a plain registry login that was never performed.
+      #
+      # The registry host is derived from the image reference rather than
+      # taken as a new input: the reference already carries it, and a second
+      # source for the same value is a second thing to keep in sync.
+      - name: Login to registry
+        env:
+          IMAGE_REF: ${{ inputs.image-ref }}
+          TOKEN: ${{ secrets.REGISTRY_TOKEN || secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          registry="${IMAGE_REF%%/*}"
+          case "$registry" in
+            *.*|*:*) ;;
+            *)
+              echo "::error::image-ref '${IMAGE_REF}' has no registry host; cosign cannot push a signature to an implicit registry."
+              exit 1
+              ;;
+          esac
+          echo "$TOKEN" | cosign login "$registry" -u "$ACTOR" --password-stdin
 
       - name: Sign image
         env:
