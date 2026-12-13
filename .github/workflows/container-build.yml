@@ -93,8 +93,17 @@ concurrency:
 # run failed this way until its caller-side top-level permissions block
 # AND this workflow's own `actions: read` (needed by the harden-runner step
 # below, also undeclared until now) were both present.
+#
+# `actions: read` must appear HERE as well as on the job, not only on the
+# job. A job's `permissions:` may narrow this block but never widen it, so
+# listing a scope on the job that this block omits is rejected at compile
+# time -- the same 0-jobs, no-annotation failure described above, just
+# sourced from this file rather than from the caller. #71 added the job's
+# `actions: read` and this comment's claim about it, but not the entry
+# itself, and f242b16 has had no consumer since, so nothing exercised it.
 permissions:
   contents: read
+  actions: read
   packages: write
 
 jobs:
