@@ -1,0 +1,30 @@
+# Grype configuration for this repo's own self-test only. It is read from the
+# working directory by `./bin/grype` in container-scan-grype.yml; it is NOT
+# shipped to consumers of these reusable workflows.
+
+ignore:
+  # CVE-2026-4738 is a GDAL vulnerability, not a zlib one. Alpine's own record
+  # (security.alpinelinux.org/vuln/CVE-2026-4738, fetched as JSON) describes it
+  # as "Improper Restriction of Operations within the Bounds of a Memory Buffer
+  # vulnerability in OSGeo gdal (frmts/zlib/contrib/infback9 modules) ...
+  # affects gdal: before 3.11.0", and its only reference is OSGeo/gdal#12244.
+  # It is tracked against the zlib SOURCE package because GDAL vendors a copy of
+  # zlib's infback9 contrib code.
+  #
+  # Three facts make ignoring it the right call rather than a suppression:
+  #
+  #   1. The hello fixture is `FROM alpine` + ENTRYPOINT echo. `apk list -I`
+  #      reports zero gdal packages, so the vulnerable code is not present.
+  #   2. Alpine marks it fixed only at zlib 1.4-r0 in edge-main. Stable 3.22
+  #      and 3.23 both ship 1.3.2-r1, so NO stable Alpine base can pass
+  #      `--fail-on critical` while this rule matches -- it is not a stale pin
+  #      and cannot be bumped away.
+  #   3. Its cvss3 score in Alpine's record is 0.0 with a null vector, so the
+  #      "critical" grading grype applies does not come from CVSS.
+  #
+  # Scoped to the package, not blanket: a genuine zlib CVE still fails the gate.
+  # Revisit when Alpine stable ships zlib 1.4 -- then delete this entry rather
+  # than let it become permanent.
+  - vulnerability: CVE-2026-4738
+    package:
+      name: zlib
