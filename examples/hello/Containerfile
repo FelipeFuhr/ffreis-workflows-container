@@ -1,3 +1,18 @@
-# alpine 3.22.4
-FROM alpine@sha256:310c62b5e7ca5b08167e4384c68db0fd2905dd9c7493756d356e893909057601
+# alpine 3.22.8
+#
+# Bumped from 3.22.4 (310c62b5) because grype's DB flagged three CRITICAL CVEs
+# in it and container-scan-grype runs --fail-on critical, so Self Test could not
+# pass on the base it was pinned to:
+#
+#   CVE-2026-75803  libssl3 / libcrypto3  3.5.6-r0 -> 3.5.9-r0
+#   CVE-2026-4738   zlib                  1.3.2-r0 -> 1.3.2-r1
+#
+# Same minor line deliberately -- 3.23.8 patches the same three packages, but a
+# minor bump of the fixture image is a bigger change than this gate needs.
+#
+# Worth knowing when the next one lands: trivy reports ZERO criticals for BOTH
+# digests, so scan-trivy passes either way and cannot be used to confirm the
+# fix. The scanners disagree, and grype's DB is the one gating here. Check the
+# package versions directly (`apk list -I`) rather than trusting a green trivy.
+FROM alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
 ENTRYPOINT ["echo", "hello"]
