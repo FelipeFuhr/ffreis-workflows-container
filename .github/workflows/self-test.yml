@@ -20,6 +20,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Union of every job's needs below. A job's own `permissions:` may narrow
+# this block but never widen it, so anything a job names must appear here
+# too -- omitting one is a compile-time rejection with zero jobs and no
+# annotation (see container-build.yml's note).
+permissions:
+  contents: read
+  actions: read
+  packages: write
+  security-events: write
+  id-token: write
+
 jobs:
   workflows-policy:
     permissions:
@@ -49,6 +60,7 @@ jobs:
   build:
     permissions:
       contents: read
+      actions: read
       packages: write
     uses: ./.github/workflows/container-build.yml
     with:
@@ -67,6 +79,7 @@ jobs:
   build-with-private-module-secret:
     permissions:
       contents: read
+      actions: read
       packages: write
     uses: ./.github/workflows/container-build.yml
     with:
@@ -82,6 +95,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
+      actions: read
       packages: write
     uses: ./.github/workflows/container-build.yml
     with:

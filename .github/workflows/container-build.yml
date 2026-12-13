@@ -75,9 +75,23 @@ on:
         value: ${{ jobs.build.outputs.image_ref }}
 
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+# No `concurrency:` block here, deliberately. `${{ github.workflow }}` inside
+# a CALLED workflow resolves to the CALLER's workflow name, not this file's,
+# so the fleet-standard `${{ github.workflow }}-${{ github.ref }}` idiom makes
+# this workflow compute a group identical to that of any caller using the same
+# idiom -- which is every caller in the fleet. A reusable workflow sharing its
+# caller's group with `cancel-in-progress: true` is rejected at compile time:
+# zero jobs, no annotation, and only "this run likely failed because of a
+# workflow file issue".
+#
+# That is what #39's "concurrency/timeout hygiene" introduced, and it has
+# broken every caller since: ffreis-website-compiler's and
+# ffreis-latex-compiler's container builds, this repo's own self-test.yml,
+# and ffreis-ml-data (which gave up and inlined the whole job). actionlint
+# cannot see it -- it is a property of the caller/callee pair, not of either
+# file. Concurrency belongs to the caller, which is the only side that knows
+# its own workflow identity; verified by probe against
+# ffreis-org/ffreis-website-compiler#196.
 
 # Reusable workflows in this fleet consistently declare a top-level
 # `permissions:` even when every job's own block only narrows it further
