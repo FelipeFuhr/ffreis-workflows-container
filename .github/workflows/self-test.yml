@@ -139,8 +139,19 @@ jobs:
       context: examples/hello
       severity: CRITICAL
 
+  # Disabled, not deleted. Snyk needs a licensed token, this repo's has been
+  # dead since it was issued (2026-03-22) and returns 401 on every run, and
+  # ffreis-website-compiler's own go-snyk job is `if: false` for the same
+  # reason -- so this matches the fleet's existing answer rather than inventing
+  # a second one.
+  #
+  # Coverage is not lost: scan-grype and scan-trivy scan the same image on the
+  # same job set and both pass. What IS lost is any exercise of
+  # container-scan-snyk.yml, which has no consumer anywhere in the fleet
+  # outside this file -- so it is now dormant rather than tested. Re-enable by
+  # deleting the `false &&`, after `gh secret set SNYK_TOKEN`.
   scan-snyk:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
+    if: false && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false)
     permissions:
       contents: read
       security-events: write
