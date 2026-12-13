@@ -15,4 +15,14 @@
 # fix. The scanners disagree, and grype's DB is the one gating here. Check the
 # package versions directly (`apk list -I`) rather than trusting a green trivy.
 FROM alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+
+# Runs as nobody, not root. This fixture never needed root -- its entrypoint is
+# `echo` -- and the library should model for its consumers the thing it scans
+# them for: docker:S6471 ("the image runs with root as the default user").
+#
+# Numeric rather than `USER nobody`, because Kubernetes' runAsNonRoot can only
+# verify a numeric UID; a name forces it to start the container to find out.
+# 65534:65534 is nobody:nobody in alpine (`getent passwd nobody`).
+USER 65534:65534
+
 ENTRYPOINT ["echo", "hello"]
